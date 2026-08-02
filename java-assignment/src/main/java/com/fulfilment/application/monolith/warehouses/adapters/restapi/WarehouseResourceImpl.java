@@ -14,6 +14,7 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Objects;
+import org.jboss.resteasy.reactive.ResponseStatus;
 
 @RequestScoped
 public class WarehouseResourceImpl implements WarehouseResource {
@@ -30,6 +31,7 @@ public class WarehouseResourceImpl implements WarehouseResource {
 
   @Override
   @Transactional
+  @ResponseStatus(201)
   public Warehouse createANewWarehouseUnit(@NotNull Warehouse data) {
     var domain = toDomain(data);
     createWarehouseOperation.create(domain);
