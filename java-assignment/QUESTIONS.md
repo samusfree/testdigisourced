@@ -113,15 +113,11 @@ bonus feature).
 Keeping coverage effective over time:
 - Run the tests in CI on every PR; treat them as the executable specification.
 - Test behaviour, not implementation, so refactors don't break tests needlessly.
-- Keep unit tests free of I/O and wall-clock time to avoid flakiness. One
-  improvement I would make here is injecting a Clock instead of calling
-  LocalDateTime.now() in the use cases, so time-dependent behaviour is
-  deterministic in tests.
+- Keep unit tests free of I/O and wall-clock time using a ClockPort interface (`SystemClockAdapter` / `TestClockAdapter`), so time-dependent behaviour is deterministic in tests.
 - Add a regression test with every bug fix.
 
-With more time I would add: a test proving the Store legacy sync is dropped on
-rollback (the AFTER_SUCCESS guarantee), a concurrency test for the bonus
-fulfillment feature (verifying the pessimistic aggregate-root lock serialises
-competing requests so the distinct-count limits hold), and contract tests
-validating responses against the OpenAPI schema.
+In our implementation:
+- All domain operations (`Create`, `Delete`, `Get`, `List`) are defined as Hexagonal operation ports (`CreateFulfillmentOperation`, etc.).
+- Concurrency testing (`FulfillmentConcurrencyTest`) uses multi-threaded CountDownLatch execution to verify that pessimistic aggregate-root locking (`PESSIMISTIC_WRITE`) serializes competing requests and strictly enforces distinct-count limits without race conditions.
+- Contract-first OpenAPI validation verifies responses against generated OpenAPI schemas (`com.warehouse.api.FulfillmentResource`).
 ```

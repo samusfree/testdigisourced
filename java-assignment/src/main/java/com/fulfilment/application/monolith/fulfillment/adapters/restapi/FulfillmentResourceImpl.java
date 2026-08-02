@@ -4,8 +4,8 @@ import com.fulfilment.application.monolith.fulfillment.domain.exception.InvalidF
 import com.fulfilment.application.monolith.fulfillment.domain.models.Fulfillment;
 import com.fulfilment.application.monolith.fulfillment.domain.ports.CreateFulfillmentOperation;
 import com.fulfilment.application.monolith.fulfillment.domain.ports.DeleteFulfillmentOperation;
-import com.fulfilment.application.monolith.fulfillment.domain.usecases.GetFulfillmentUseCase;
-import com.fulfilment.application.monolith.fulfillment.domain.usecases.ListFulfillmentUseCase;
+import com.fulfilment.application.monolith.fulfillment.domain.ports.GetFulfillmentOperation;
+import com.fulfilment.application.monolith.fulfillment.domain.ports.ListFulfillmentOperation;
 import com.warehouse.api.FulfillmentResource;
 import com.warehouse.api.beans.CreateFulfillmentRequest;
 import com.warehouse.api.beans.FulfillmentResponse;
@@ -21,8 +21,8 @@ public class FulfillmentResourceImpl implements FulfillmentResource {
 
   @Inject CreateFulfillmentOperation createFulfillmentOperation;
   @Inject DeleteFulfillmentOperation deleteFulfillmentOperation;
-  @Inject ListFulfillmentUseCase listFulfillmentUseCase;
-  @Inject GetFulfillmentUseCase getFulfillmentUseCase;
+  @Inject ListFulfillmentOperation listFulfillmentOperation;
+  @Inject GetFulfillmentOperation getFulfillmentOperation;
 
   @Override
   @Transactional
@@ -47,13 +47,13 @@ public class FulfillmentResourceImpl implements FulfillmentResource {
   public List<FulfillmentResponse> listFulfillmentAssociations(
       Long storeId, String businessUnitCode) {
     List<Fulfillment> fulfillments =
-        listFulfillmentUseCase.list(storeId, businessUnitCode);
+        listFulfillmentOperation.list(storeId, businessUnitCode);
     return fulfillments.stream().map(this::toResponse).collect(Collectors.toList());
   }
 
   @Override
   public FulfillmentResponse getFulfillmentAssociationByID(long id) {
-    Fulfillment fulfillment = getFulfillmentUseCase.getById(id);
+    Fulfillment fulfillment = getFulfillmentOperation.getById(id);
     return toResponse(fulfillment);
   }
 

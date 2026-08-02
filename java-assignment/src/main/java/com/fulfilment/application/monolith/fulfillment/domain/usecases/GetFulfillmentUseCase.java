@@ -3,10 +3,11 @@ package com.fulfilment.application.monolith.fulfillment.domain.usecases;
 import com.fulfilment.application.monolith.fulfillment.domain.exception.FulfillmentNotFoundException;
 import com.fulfilment.application.monolith.fulfillment.domain.models.Fulfillment;
 import com.fulfilment.application.monolith.fulfillment.domain.ports.FulfillmentStore;
+import com.fulfilment.application.monolith.fulfillment.domain.ports.GetFulfillmentOperation;
 import jakarta.enterprise.context.ApplicationScoped;
 
 @ApplicationScoped
-public class GetFulfillmentUseCase {
+public class GetFulfillmentUseCase implements GetFulfillmentOperation {
 
   private final FulfillmentStore fulfillmentStore;
 
@@ -14,6 +15,7 @@ public class GetFulfillmentUseCase {
     this.fulfillmentStore = fulfillmentStore;
   }
 
+  @Override
   public Fulfillment getById(Long id) {
     Fulfillment fulfillment = fulfillmentStore.getByInternalId(id);
     if (fulfillment == null) {
