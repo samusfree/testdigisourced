@@ -119,5 +119,5 @@ Keeping coverage effective over time:
 In our implementation:
 - All domain operations (`Create`, `Delete`, `Get`, `List`) are defined as Hexagonal operation ports (`CreateFulfillmentOperation`, etc.).
 - Concurrency testing (`FulfillmentConcurrencyTest`) uses multi-threaded CountDownLatch execution to verify that pessimistic aggregate-root locking (`PESSIMISTIC_WRITE`) serializes competing requests and strictly enforces distinct-count limits without race conditions.
-- Contract-first OpenAPI validation verifies responses against generated OpenAPI schemas (`com.warehouse.api.FulfillmentResource`).
+- Contract-first OpenAPI development ensures controllers implement auto-generated OpenAPI interfaces (`com.warehouse.api.FulfillmentResource`) and DTO beans (`CreateFulfillmentRequest`, `FulfillmentResponse`).
 ```

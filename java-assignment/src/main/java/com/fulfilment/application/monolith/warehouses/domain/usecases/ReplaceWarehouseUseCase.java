@@ -11,6 +11,8 @@ import com.fulfilment.application.monolith.warehouses.domain.ports.LocationResol
 import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 @ApplicationScoped
@@ -18,10 +20,19 @@ public class ReplaceWarehouseUseCase implements ReplaceWarehouseOperation {
 
   private final WarehouseStore warehouseStore;
   private final LocationResolver locationResolver;
+  private final Clock clock;
 
-  public ReplaceWarehouseUseCase(WarehouseStore warehouseStore, LocationResolver locationResolver) {
+  public ReplaceWarehouseUseCase(
+      WarehouseStore warehouseStore, LocationResolver locationResolver) {
+    this(warehouseStore, locationResolver, Clock.systemUTC());
+  }
+
+  @Inject
+  public ReplaceWarehouseUseCase(
+      WarehouseStore warehouseStore, LocationResolver locationResolver, Clock clock) {
     this.warehouseStore = warehouseStore;
     this.locationResolver = locationResolver;
+    this.clock = clock;
   }
 
   @Override
@@ -101,7 +112,7 @@ public class ReplaceWarehouseUseCase implements ReplaceWarehouseOperation {
 
     // Atomic (transaction owned by the driving adapter): archive the old, create the new.
     existing.status = WarehouseStatus.ARCHIVED;
-    existing.archivedAt = LocalDateTime.now();
+    existing.archivedAt = LocalDateTime.now(clock);
     warehouseStore.update(existing);
 
     newWarehouse.status = WarehouseStatus.ACTIVE;
