@@ -78,11 +78,6 @@ public class InMemoryFulfillmentStore implements FulfillmentStore {
   }
 
   @Override
-  public boolean isWarehouseLinkedToStoreProduct(Long storeId, Long productId, Long warehouseId) {
-    return existsAssociation(storeId, productId, warehouseId);
-  }
-
-  @Override
   public boolean isWarehouseLinkedToStore(Long storeId, Long warehouseId) {
     return fulfillments.stream()
         .anyMatch(f -> f.storeId.equals(storeId) && f.warehouseId.equals(warehouseId));

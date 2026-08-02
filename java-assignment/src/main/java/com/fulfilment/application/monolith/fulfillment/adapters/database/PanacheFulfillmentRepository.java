@@ -113,17 +113,6 @@ public class PanacheFulfillmentRepository
   }
 
   @Override
-  public boolean isWarehouseLinkedToStoreProduct(
-      Long storeId, Long productId, Long warehouseId) {
-    return count(
-            "store.id = ?1 and product.id = ?2 and warehouse.id = ?3",
-            storeId,
-            productId,
-            warehouseId)
-        > 0;
-  }
-
-  @Override
   public boolean isWarehouseLinkedToStore(Long storeId, Long warehouseId) {
     return count("store.id = ?1 and warehouse.id = ?2", storeId, warehouseId) > 0;
   }

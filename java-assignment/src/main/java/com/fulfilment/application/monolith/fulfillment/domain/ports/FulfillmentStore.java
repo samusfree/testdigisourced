@@ -35,8 +35,6 @@ public interface FulfillmentStore {
 
   long countDistinctProductsByWarehouse(Long warehouseId);
 
-  boolean isWarehouseLinkedToStoreProduct(Long storeId, Long productId, Long warehouseId);
-
   boolean isWarehouseLinkedToStore(Long storeId, Long warehouseId);
 
   boolean isProductLinkedToWarehouse(Long productId, Long warehouseId);

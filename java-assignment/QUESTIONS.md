@@ -45,9 +45,9 @@ mapping as the price of the decoupling.
 
 **Answer:**
 ```txt
-Warehouse is contract-first (warehouse-openapi.yaml -> generated interface and
-beans, which WarehouseResourceImpl implements). Product and Store are code-first
-(JAX-RS annotations written by hand).
+Warehouse and Fulfillment are contract-first (the OpenAPI yaml generates the
+interfaces and beans, which WarehouseResourceImpl / FulfillmentResourceImpl
+implement). Product and Store are code-first (JAX-RS annotations written by hand).
 
 Contract-first
   Pros:
@@ -76,11 +76,12 @@ Code-first
 
 My choice: contract-first for public, shared, or multi-consumer APIs, where the
 spec-as-contract and client generation pay for the extra ceremony; code-first is
-acceptable for small internal endpoints. The real smell here is inconsistency -
-one API contract-first and two code-first in the same service. I would
-standardise: ideally contract-first across the board, or at minimum emit an
-OpenAPI document for the code-first endpoints too (Quarkus SmallRye OpenAPI can
-generate one from the JAX-RS annotations) so all three are documented uniformly.
+acceptable for small internal endpoints. The remaining smell is inconsistency -
+Warehouse and Fulfillment are contract-first while Product and Store are
+code-first in the same service. I would standardise: ideally contract-first
+across the board (Product and Store next), or at minimum emit an OpenAPI document
+for the code-first endpoints too (Quarkus SmallRye OpenAPI can generate one from
+the JAX-RS annotations) so everything is documented uniformly.
 ```
 ----
 3. Given the need to balance thorough testing with time and resource constraints, how would you prioritize and implement tests for this project? Which types of tests would you focus on, and how would you ensure test coverage remains effective over time?
@@ -120,6 +121,7 @@ Keeping coverage effective over time:
 
 With more time I would add: a test proving the Store legacy sync is dropped on
 rollback (the AFTER_SUCCESS guarantee), a concurrency test for the bonus
-fulfillment counter, and contract tests validating responses against the OpenAPI
-schema.
+fulfillment feature (verifying the pessimistic aggregate-root lock serialises
+competing requests so the distinct-count limits hold), and contract tests
+validating responses against the OpenAPI schema.
 ```

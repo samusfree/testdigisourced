@@ -1,7 +1,6 @@
 package com.fulfilment.application.monolith.fulfillment.domain.usecases;
 
 import com.fulfilment.application.monolith.fulfillment.FulfillmentConfig;
-import com.fulfilment.application.monolith.fulfillment.domain.exception.ActiveWarehouseRequiredException;
 import com.fulfilment.application.monolith.fulfillment.domain.exception.FulfillmentNotFoundException;
 import com.fulfilment.application.monolith.fulfillment.domain.models.Fulfillment;
 import com.fulfilment.application.monolith.fulfillment.domain.ports.CreateFulfillmentOperation;
@@ -48,24 +47,19 @@ public class CreateFulfillmentUseCase implements CreateFulfillmentOperation {
       throw FulfillmentNotFoundException.byBusinessUnitCode(businessUnitCode);
     }
 
-    // 4. Warehouse must be ACTIVE
-    if (!warehouse.active) {
-      throw new ActiveWarehouseRequiredException(businessUnitCode);
-    }
-
-    // 5. Aggregate root locks (Store first, then Warehouse) to serialize concurrent requests
+    // 4. Aggregate root locks (Store first, then Warehouse) to serialize concurrent requests
     fulfillmentStore.lockStore(storeId);
     fulfillmentStore.lockWarehouse(warehouse.id);
 
-    // 6. Gather state flags and distinct counts for pure rule validation
+    // 5. Gather state flags and distinct counts for pure rule validation.
+    //    A duplicate association is exactly "this warehouse already linked to this store+product",
+    //    so a single existence check covers both flags.
     boolean isDuplicate = fulfillmentStore.existsAssociation(storeId, productId, warehouse.id);
     long countWhForStoreProd =
         fulfillmentStore.countDistinctWarehousesByStoreAndProduct(storeId, productId);
     long countWhForStore = fulfillmentStore.countDistinctWarehousesByStore(storeId);
     long countProdForWh = fulfillmentStore.countDistinctProductsByWarehouse(warehouse.id);
 
-    boolean isWhAlreadyLinkedToStoreProd =
-        fulfillmentStore.isWarehouseLinkedToStoreProduct(storeId, productId, warehouse.id);
     boolean isWhAlreadyLinkedToStore =
         fulfillmentStore.isWarehouseLinkedToStore(storeId, warehouse.id);
     boolean isProdAlreadyLinkedToWh =
@@ -82,11 +76,11 @@ public class CreateFulfillmentUseCase implements CreateFulfillmentOperation {
             countWhForStoreProd,
             countWhForStore,
             countProdForWh,
-            isWhAlreadyLinkedToStoreProd,
+            isDuplicate,
             isWhAlreadyLinkedToStore,
             isProdAlreadyLinkedToWh);
 
-    // 7. Validate all specification rules via pure Java validator engine
+    // 6. Validate all specification rules (including active-warehouse) via the rule engine.
     validator.validateAll(context);
 
     // All validations passed: create association
