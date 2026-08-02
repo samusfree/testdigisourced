@@ -13,7 +13,11 @@ public class Warehouse {
 
   public Integer stock;
 
+  public WarehouseStatus status;
+
   public LocalDateTime createdAt;
+
+  public LocalDateTime updatedAt;
 
   public LocalDateTime archivedAt;
 }
