@@ -21,7 +21,7 @@ public class ArchiveWarehouseUseCase implements ArchiveWarehouseOperation {
   public void archive(Warehouse warehouse) {
     Warehouse existing = warehouseStore.findByBusinessUnitCode(warehouse.businessUnitCode);
     if (existing == null) {
-      throw new WarehouseNotFoundException(warehouse.businessUnitCode);
+      throw WarehouseNotFoundException.byBusinessUnitCode(warehouse.businessUnitCode);
     }
 
     // Soft delete: keep the row for history/traceability, flip the lifecycle state.

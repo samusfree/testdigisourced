@@ -14,4 +14,7 @@ public interface WarehouseStore {
   void remove(Warehouse warehouse);
 
   Warehouse findByBusinessUnitCode(String buCode);
+
+  /** Looks up a warehouse by its internal database id, including archived ones (history). */
+  Warehouse getByInternalId(Long id);
 }

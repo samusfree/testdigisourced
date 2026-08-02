@@ -4,7 +4,10 @@ import java.time.LocalDateTime;
 
 public class Warehouse {
 
-  // unique identifier
+  // internal database identifier (server-generated)
+  public Long id;
+
+  // business unit code identifying the warehouse lineage
   public String businessUnitCode;
 
   public String location;

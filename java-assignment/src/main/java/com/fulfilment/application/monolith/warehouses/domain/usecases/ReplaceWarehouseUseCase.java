@@ -29,7 +29,7 @@ public class ReplaceWarehouseUseCase implements ReplaceWarehouseOperation {
     // 1. There must be an active warehouse with this business unit code to replace.
     Warehouse existing = warehouseStore.findByBusinessUnitCode(newWarehouse.businessUnitCode);
     if (existing == null) {
-      throw new WarehouseNotFoundException(newWarehouse.businessUnitCode);
+      throw WarehouseNotFoundException.byBusinessUnitCode(newWarehouse.businessUnitCode);
     }
 
     // 2. The new warehouse's location must be valid.

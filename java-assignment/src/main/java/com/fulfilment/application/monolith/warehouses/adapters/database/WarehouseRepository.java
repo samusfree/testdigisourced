@@ -44,6 +44,13 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
     return entity == null ? null : entity.toWarehouse();
   }
 
+  @Override
+  public Warehouse getByInternalId(Long id) {
+    // Panache findById by primary key, returns active or archived (history).
+    DbWarehouse entity = findById(id);
+    return entity == null ? null : entity.toWarehouse();
+  }
+
   private DbWarehouse findActiveEntityByBusinessUnitCode(String buCode) {
     return find("businessUnitCode = ?1 and archivedAt is null", buCode).firstResult();
   }

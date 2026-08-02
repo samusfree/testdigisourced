@@ -84,6 +84,9 @@
                     <systemPropertyVariables>
                         <java.util.logging.manager>org.jboss.logmanager.LogManager</java.util.logging.manager>
                         <maven.home>${maven.home}</maven.home>
+                        <!-- Allow Byte Buddy (used by Quarkus test bytecode) to run on JDKs newer
+                             than it officially supports (e.g. JDK 25). No-op on JDK 17-22. -->
+                        <net.bytebuddy.experimental>true</net.bytebuddy.experimental>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

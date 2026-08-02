@@ -32,9 +32,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Warehouse'
-        
+
         '400':
           description: Invalid request parameters
+        '409':
+          description: A warehouse with the given business unit code already exists, or the location is full
 
   /warehouse/{id}:
     get:
@@ -102,6 +104,8 @@ paths:
 
         '400':
           description: Invalid request parameters
+        '409':
+          description: The replacement would exceed the location capacity
 components:
   schemas:
     Warehouse:
@@ -109,6 +113,8 @@ components:
       properties:
         id:
           type: string
+          readOnly: true
+          description: Internal database identifier (server-generated)
           example: "456"
         businessUnitCode:
           type: string
@@ -122,3 +128,20 @@ components:
         stock:
           type: integer
           example: 50
+        status:
+          type: string
+          readOnly: true
+          description: Lifecycle state of the warehouse
+          example: "ACTIVE"
+        createdAt:
+          type: string
+          readOnly: true
+          description: Creation timestamp
+        updatedAt:
+          type: string
+          readOnly: true
+          description: Last modification timestamp
+        archivedAt:
+          type: string
+          readOnly: true
+          description: Archival timestamp (set when the warehouse is archived)

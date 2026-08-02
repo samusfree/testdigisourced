@@ -57,6 +57,15 @@ public class InMemoryWarehouseStore implements WarehouseStore {
     return stored == null ? null : copy(stored);
   }
 
+  @Override
+  public Warehouse getByInternalId(Long id) {
+    return warehouses.stream()
+        .filter(w -> id != null && id.equals(w.id))
+        .findFirst()
+        .map(InMemoryWarehouseStore::copy)
+        .orElse(null);
+  }
+
   /** Total number of rows kept, including archived history (test helper). */
   public long totalCount() {
     return warehouses.size();
@@ -71,6 +80,7 @@ public class InMemoryWarehouseStore implements WarehouseStore {
 
   private static Warehouse copy(Warehouse source) {
     var w = new Warehouse();
+    w.id = source.id;
     w.businessUnitCode = source.businessUnitCode;
     w.location = source.location;
     w.capacity = source.capacity;
