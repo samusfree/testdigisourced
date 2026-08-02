@@ -1,6 +1,7 @@
 package com.fulfilment.application.monolith.fulfillment.domain.ports;
 
 import com.fulfilment.application.monolith.fulfillment.domain.models.Fulfillment;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface FulfillmentStore {
@@ -39,7 +40,12 @@ public interface FulfillmentStore {
 
   boolean isProductLinkedToWarehouse(Long productId, Long warehouseId);
 
-  Fulfillment create(Long storeId, Long productId, Long warehouseId, String businessUnitCode);
+  Fulfillment create(
+      Long storeId,
+      Long productId,
+      Long warehouseId,
+      String businessUnitCode,
+      LocalDateTime createdAt);
 
   List<Fulfillment> findByFilter(Long storeId, String businessUnitCode);
 

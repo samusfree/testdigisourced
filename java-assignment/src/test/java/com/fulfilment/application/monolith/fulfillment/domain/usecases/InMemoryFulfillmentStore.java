@@ -91,10 +91,19 @@ public class InMemoryFulfillmentStore implements FulfillmentStore {
 
   @Override
   public Fulfillment create(
-      Long storeId, Long productId, Long warehouseId, String businessUnitCode) {
+      Long storeId,
+      Long productId,
+      Long warehouseId,
+      String businessUnitCode,
+      LocalDateTime createdAt) {
     Fulfillment fulfillment =
         new Fulfillment(
-            nextId++, storeId, productId, warehouseId, businessUnitCode, LocalDateTime.now());
+            nextId++,
+            storeId,
+            productId,
+            warehouseId,
+            businessUnitCode,
+            createdAt != null ? createdAt : LocalDateTime.now());
     fulfillments.add(fulfillment);
     return fulfillment;
   }

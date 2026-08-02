@@ -12,6 +12,7 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -124,11 +125,16 @@ public class PanacheFulfillmentRepository
 
   @Override
   public Fulfillment create(
-      Long storeId, Long productId, Long warehouseId, String businessUnitCode) {
+      Long storeId,
+      Long productId,
+      Long warehouseId,
+      String businessUnitCode,
+      LocalDateTime createdAt) {
     DbFulfillmentAssociation entity = new DbFulfillmentAssociation();
     entity.store = entityManager.getReference(Store.class, storeId);
     entity.product = entityManager.getReference(Product.class, productId);
     entity.warehouse = entityManager.getReference(DbWarehouse.class, warehouseId);
+    entity.createdAt = createdAt != null ? createdAt : LocalDateTime.now();
 
     persist(entity);
 

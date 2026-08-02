@@ -113,7 +113,7 @@ bonus feature).
 Keeping coverage effective over time:
 - Run the tests in CI on every PR; treat them as the executable specification.
 - Test behaviour, not implementation, so refactors don't break tests needlessly.
-- Keep unit tests free of I/O and wall-clock time using a ClockPort interface (`SystemClockAdapter` / `TestClockAdapter`), so time-dependent behaviour is deterministic in tests.
+- Keep unit tests free of I/O and wall-clock time using standard Java `java.time.Clock` (`Clock.systemUTC()` in production, `Clock.fixed(...)` in tests), so time-dependent behaviour is deterministic in tests.
 - Add a regression test with every bug fix.
 
 In our implementation:

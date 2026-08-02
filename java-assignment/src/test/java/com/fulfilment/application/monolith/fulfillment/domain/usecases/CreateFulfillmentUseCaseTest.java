@@ -13,6 +13,9 @@ import com.fulfilment.application.monolith.fulfillment.domain.exception.MaxWareh
 import com.fulfilment.application.monolith.fulfillment.domain.exception.MaxWarehousesPerStoreProductException;
 import com.fulfilment.application.monolith.fulfillment.domain.models.Fulfillment;
 import com.fulfilment.application.monolith.fulfillment.domain.ports.FulfillmentStore.WarehouseInfo;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +23,7 @@ public class CreateFulfillmentUseCaseTest {
 
   private InMemoryFulfillmentStore store;
   private FulfillmentConfig config;
+  private Clock testClock;
   private CreateFulfillmentUseCase useCase;
 
   @BeforeEach
@@ -42,7 +46,8 @@ public class CreateFulfillmentUseCaseTest {
             return 5;
           }
         };
-    useCase = new CreateFulfillmentUseCase(store, config);
+    testClock = Clock.fixed(Instant.parse("2026-08-03T12:00:00Z"), ZoneId.of("UTC"));
+    useCase = new CreateFulfillmentUseCase(store, config, testClock);
 
     // Setup default seed entities in store fake
     store.existingStoreIds.add(1L);
@@ -61,7 +66,7 @@ public class CreateFulfillmentUseCaseTest {
   }
 
   @Test
-  public void shouldCreateWhenAllValidationsPass() {
+  public void shouldCreateWhenAllValidationsPassWithDeterministicTimestamp() {
     Fulfillment created = useCase.create(1L, 10L, "MWH.001");
 
     assertNotNull(created);

@@ -10,22 +10,33 @@ import com.fulfilment.application.monolith.fulfillment.domain.rules.FulfillmentC
 import com.fulfilment.application.monolith.fulfillment.domain.rules.FulfillmentRuleValidator;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import java.time.Clock;
+import java.time.LocalDateTime;
 
 @ApplicationScoped
 public class CreateFulfillmentUseCase implements CreateFulfillmentOperation {
 
   private final FulfillmentStore fulfillmentStore;
   private final FulfillmentRuleValidator validator;
+  private final Clock clock;
 
   @Inject
   public CreateFulfillmentUseCase(FulfillmentStore fulfillmentStore, FulfillmentConfig config) {
-    this(fulfillmentStore, FulfillmentRuleValidator.createDefault(config));
+    this(fulfillmentStore, FulfillmentRuleValidator.createDefault(config), Clock.systemUTC());
   }
 
   public CreateFulfillmentUseCase(
-      FulfillmentStore fulfillmentStore, FulfillmentRuleValidator validator) {
+      FulfillmentStore fulfillmentStore, FulfillmentConfig config, Clock clock) {
+    this(fulfillmentStore, FulfillmentRuleValidator.createDefault(config), clock);
+  }
+
+  public CreateFulfillmentUseCase(
+      FulfillmentStore fulfillmentStore,
+      FulfillmentRuleValidator validator,
+      Clock clock) {
     this.fulfillmentStore = fulfillmentStore;
     this.validator = validator;
+    this.clock = clock;
   }
 
   @Override
@@ -51,9 +62,7 @@ public class CreateFulfillmentUseCase implements CreateFulfillmentOperation {
     fulfillmentStore.lockStore(storeId);
     fulfillmentStore.lockWarehouse(warehouse.id);
 
-    // 5. Gather state flags and distinct counts for pure rule validation.
-    //    A duplicate association is exactly "this warehouse already linked to this store+product",
-    //    so a single existence check covers both flags.
+    // 5. Gather state flags and distinct counts for pure rule validation
     boolean isDuplicate = fulfillmentStore.existsAssociation(storeId, productId, warehouse.id);
     long countWhForStoreProd =
         fulfillmentStore.countDistinctWarehousesByStoreAndProduct(storeId, productId);
@@ -80,10 +89,11 @@ public class CreateFulfillmentUseCase implements CreateFulfillmentOperation {
             isWhAlreadyLinkedToStore,
             isProdAlreadyLinkedToWh);
 
-    // 6. Validate all specification rules (including active-warehouse) via the rule engine.
+    // 6. Validate all specification rules (including active warehouse check)
     validator.validateAll(context);
 
-    // All validations passed: create association
-    return fulfillmentStore.create(storeId, productId, warehouse.id, businessUnitCode);
+    // All validations passed: create association with standard Java Clock timestamp
+    return fulfillmentStore.create(
+        storeId, productId, warehouse.id, businessUnitCode, LocalDateTime.now(clock));
   }
 }
