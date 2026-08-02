@@ -1,123 +1,110 @@
 # Questions
 
-Here we have 3 questions related to the code base for you to answer. It is not about right or wrong, but more about what's the reasoning behind your decisions.
+Here we have 3 questions related to the codebase for you to answer. It is not about right or wrong, but more about the reasoning behind your decisions.
 
-1. In this code base, we have some different implementation strategies when it comes to database access layer and manipulation. If you would maintain this code base, would you refactor any of those? Why?
+1. In this codebase, we have some different implementation strategies when it comes to database access layer and manipulation. If you would maintain this codebase, would you refactor any of those? Why?
 
 **Answer:**
 ```txt
-The codebase mixes two Panache strategies:
+The codebase currently mixes two Panache strategies:
 
-- Active Record: Store and Product extend PanacheEntity and are used directly
-  (Store.findById, store.persist()). The entity is both the domain object and
-  the persistence object.
-- Repository + ports: Warehouse uses a WarehouseRepository that implements
-  PanacheRepository<DbWarehouse> behind a domain port (WarehouseStore), with a
-  separate domain model (Warehouse) and persistence entity (DbWarehouse).
+- Active Record Pattern: Store and Product extend PanacheEntity and are used directly
+  (e.g., Store.findById(), store.persist()). The entity acts as both the domain model
+  and the persistence object.
+- Repository Pattern with Domain Ports: Warehouse uses a WarehouseRepository implementing
+  PanacheRepository<DbWarehouse> behind a domain port (WarehouseStore), keeping the
+  domain model (Warehouse) decoupled from the database entity (DbWarehouse).
 
-Would I refactor? For a system with real domain logic, yes: I'd converge on the
-repository-behind-a-port approach, which is the direction I took for Warehouse.
-Reasons:
+Would I refactor? In enterprise Java microservice development, mixing persistence 
+strategies within the same service increases cognitive load and degrades maintainability. 
+I would refactor the application to standardize on the Repository + Domain Port approach 
+(the architecture implemented for Warehouse and Fulfillment).
 
-- Testability. With a port I can unit-test the use cases against an in-memory
-  fake with no database and no Quarkus boot. That is exactly what the warehouse
-  use-case tests do (InMemoryWarehouseStore), and they run in milliseconds.
-- Separation of concerns. The domain stays free of JPA/Quarkus. Persistence
-  details (audit timestamps via @PrePersist/@PreUpdate, indexes, the enum
-  mapping) live in DbWarehouse; business rules live in the use cases. Swapping
-  the persistence technology would not touch the domain.
-- Explicit boundaries. The port makes the domain's needs explicit and small.
+Key Reasons:
+- Testability: Domain use cases can be unit-tested using fast in-memory test doubles 
+  (like InMemoryWarehouseStore) without booting Quarkus or connecting to a database. 
+  These tests execute in milliseconds.
+- Separation of Concerns: Business logic stays pure, clean, and framework-agnostic. 
+  Persistence details (audit timestamps via @PrePersist/@PreUpdate, DB indexes, status enums) 
+  stay isolated inside DbWarehouse.
+- Clean Architecture Boundaries: The domain port explicitly defines the persistence contracts 
+  required by the core business logic.
 
-The cost is real: the repository approach adds mapping boilerplate
-(DbWarehouse <-> Warehouse). So I would NOT blindly convert everything. Active
-Record is perfectly fine for thin CRUD entities with little behaviour (Product
-is a good example) - it is less code and faster to write.
-
-My rule of thumb: Active Record for simple CRUD with no invariants; repository +
-ports where there is meaningful domain logic or where testability of that logic
-matters. Above all I value consistency - three ways of doing persistence in one
-service is a maintenance tax. For a growing codebase I would standardise on the
-repository pattern so there is a single mental model, accepting the extra
-mapping as the price of the decoupling.
+Trade-off Consideration:
+The repository pattern requires object mapping between domain models and database entities 
+(DbWarehouse <-> Warehouse). For thin CRUD entities with no business invariants (such as Product), 
+Active Record is acceptable as a lightweight option. However, for a growing domain, standardizing 
+on the Repository pattern provides a unified mental model and ensures long-term architectural stability.
 ```
 ----
-2. When it comes to API spec and endpoints handlers, we have an Open API yaml file for the `Warehouse` API from which we generate code, but for the other endpoints - `Product` and `Store` - we just coded directly everything. What would be your thoughts about what are the pros and cons of each approach and what would be your choice?
+2. When it comes to API spec and endpoint handlers, we have an OpenAPI YAML file for the `Warehouse` API from which we generate code, but for the other endpoints - `Product` and `Store` - we just coded directly everything. What would be your thoughts about what are the pros and cons of each approach and what would be your choice?
 
 **Answer:**
 ```txt
-Warehouse and Fulfillment are contract-first (the OpenAPI yaml generates the
-interfaces and beans, which WarehouseResourceImpl / FulfillmentResourceImpl
-implement). Product and Store are code-first (JAX-RS annotations written by hand).
+In our codebase:
+- Warehouse and Fulfillment follow a Contract-First approach: the OpenAPI spec generates 
+  the server interfaces and DTOs, which controllers implement (WarehouseResourceImpl and 
+  FulfillmentResourceImpl).
+- Product and Store follow a Code-First approach: JAX-RS endpoint handlers are written directly by hand.
 
-Contract-first
+Contract-First Approach:
   Pros:
-  - The spec is the single source of truth and is always in sync with the code
-    (the generated interface won't compile if the impl diverges).
-  - Clients can be generated in any language from the same yaml; frontend or
-    partner teams can start against the contract before the backend exists.
-  - Forces deliberate API design and makes breaking changes loud.
+  - Single Source of Truth: The OpenAPI specification is always synchronized with implementation code 
+    (compilation fails if controller method signatures diverge).
+  - Parallel Development: In large-scale enterprise and e-commerce systems, Contract-First allows 
+    frontend, mobile, and third-party integration teams to build against mock endpoints generated 
+    from the spec while backend implementation is underway.
+  - API Stability: Discourages accidental breaking changes and forces deliberate design upfront.
   Cons:
-  - Extra tooling and build step; generated-sources setup (the IDE "mark as
-    generated sources" gotcha noted in the README).
-  - More ceremony for small internal endpoints.
-  - Generated beans are anemic DTOs, so you write mapping code (bean <-> domain),
-    and some behaviours (e.g. returning 201, exposing readOnly fields) need
-    extra handling. In this task I added the status/audit fields as readOnly and
-    used a response filter to honour the 201 contract because the routing lives
-    on the generated interface.
+  - Requires build tooling setup (e.g., configuring generated sources in the build pipeline).
+  - DTO Mapping: Generated models are pure DTOs, requiring explicit mapping to domain models. 
+    Specific HTTP concerns (like setting 201 Created or marking read-only fields) require response filters 
+    or configuration when implementing generated interfaces.
 
-Code-first
+Code-First Approach:
   Pros:
-  - Fast, no tooling, full control, ideal for small/internal endpoints.
+  - Fast initial development with less build ceremony. Ideal for small or internal utility APIs.
   Cons:
-  - The spec drifts or is absent unless you actively maintain it.
-  - No automatic client generation; consumers must read the code.
-  - Easier to leak internals or change the contract by accident.
+  - Risk of Documentation Drift: The spec can easily become outdated unless actively maintained.
+  - Manual Client Integration: External consumers cannot easily auto-generate API clients.
 
-My choice: contract-first for public, shared, or multi-consumer APIs, where the
-spec-as-contract and client generation pay for the extra ceremony; code-first is
-acceptable for small internal endpoints. The remaining smell is inconsistency -
-Warehouse and Fulfillment are contract-first while Product and Store are
-code-first in the same service. I would standardise: ideally contract-first
-across the board (Product and Store next), or at minimum emit an OpenAPI document
-for the code-first endpoints too (Quarkus SmallRye OpenAPI can generate one from
-the JAX-RS annotations) so everything is documented uniformly.
+My Choice:
+I choose Contract-First for core domain and multi-consumer APIs (such as Warehouse and Fulfillment) 
+where client alignment and strict API contracts are critical. To maintain architectural consistency 
+across the project, I would standardise on Contract-First across all endpoints, or use SmallRye OpenAPI 
+to automatically generate a unified OpenAPI specification for code-first endpoints.
 ```
 ----
 3. Given the need to balance thorough testing with time and resource constraints, how would you prioritize and implement tests for this project? Which types of tests would you focus on, and how would you ensure test coverage remains effective over time?
 
 **Answer:**
 ```txt
-I prioritise by risk and cost using the test pyramid:
+When establishing automated testing strategies (with JUnit, Spock, WireMock, and TestContainers), 
+I prioritize testing using the classic Test Pyramid strategy based on feedback speed, cost, and risk:
 
-1. Fast unit tests on the domain / use cases (the bulk). This is where the
-   business rules and money-losing bugs live, and they are the cheapest and most
-   stable tests. I covered every validation branch of create/replace/archive
-   with mocked ports and no database (InMemoryWarehouseStore), so they run in
-   milliseconds and are deterministic.
+1. Fast Unit Tests on Domain Use Cases (Bulk of the Suite):
+   Business rules and validation logic are tested directly using domain ports and in-memory fakes 
+   (e.g., InMemoryFulfillmentStore). These tests run in milliseconds without I/O or framework startup overhead.
 
-2. Focused integration tests at the boundaries. A smaller number of @QuarkusTest
-   endpoint tests (backed by Dev Services PostgreSQL) verify the wiring that
-   unit tests cannot: JSON serialization, HTTP status mapping (400/404/409/201),
-   validation, and transactional behaviour. I added these for the Warehouse and
-   Store endpoints, covering the happy paths plus the key error codes.
+2. Focused Integration Tests on REST Endpoints (@QuarkusTest):
+   A targeted suite of endpoint tests using Dev Services PostgreSQL verifies JSON serialization, HTTP status code 
+   mapping (400, 404, 409, 201), validation handling, and transactional database behavior.
 
-3. A few end-to-end / @QuarkusIntegrationTest against the packaged app for smoke
-   coverage.
+3. Packaging & Container Smoke Tests (@QuarkusIntegrationTest):
+   A lightweight suite executed via maven-failsafe-plugin verifies the final application package 
+   against a live container environment.
 
-Under time pressure the order is: cover the rules with cheap unit tests first,
-then one integration test per endpoint for the happy path plus the most likely
-error, then edge cases (e.g. the distinct-count limits and concurrency in the
-bonus feature).
+Maintaining Effective Coverage Over Time:
+- CI/CD Automation: Execute the test suite automatically on every pull request (via GitHub Actions / GitLab CI/CD).
+- Behavior-Driven Assertions: Test business outcomes rather than internal implementation details.
+- Deterministic Time: Inject standard Java `java.time.Clock` (`Clock.systemUTC()` in production, `Clock.fixed(...)` in tests) 
+  so time-dependent logic remains completely deterministic.
+- Regression Coverage: Add a dedicated unit or endpoint test for every bug fix.
 
-Keeping coverage effective over time:
-- Run the tests in CI on every PR; treat them as the executable specification.
-- Test behaviour, not implementation, so refactors don't break tests needlessly.
-- Keep unit tests free of I/O and wall-clock time using standard Java `java.time.Clock` (`Clock.systemUTC()` in production, `Clock.fixed(...)` in tests), so time-dependent behaviour is deterministic in tests.
-- Add a regression test with every bug fix.
-
-In our implementation:
-- All domain operations (`Create`, `Delete`, `Get`, `List`) are defined as Hexagonal operation ports (`CreateFulfillmentOperation`, etc.).
-- Concurrency testing (`FulfillmentConcurrencyTest`) uses multi-threaded CountDownLatch execution to verify that pessimistic aggregate-root locking (`PESSIMISTIC_WRITE`) serializes competing requests and strictly enforces distinct-count limits without race conditions.
-- Contract-first OpenAPI development ensures controllers implement auto-generated OpenAPI interfaces (`com.warehouse.api.FulfillmentResource`) and DTO beans (`CreateFulfillmentRequest`, `FulfillmentResponse`).
+In Our Implementation:
+- All domain operations (`Create`, `Delete`, `Get`, `List`) implement Hexagonal operation ports (`CreateFulfillmentOperation`, etc.).
+- Concurrency Protection: `FulfillmentConcurrencyTest` uses multi-threaded execution (`CountDownLatch` + `ExecutorService`) to verify 
+  that pessimistic locking (`PESSIMISTIC_WRITE`) serializes competing requests and strictly enforces distinct-count limits under load.
+- OpenAPI Contract Verification: Controllers strictly implement auto-generated OpenAPI server interfaces (`com.warehouse.api.FulfillmentResource`) 
+  and DTO models (`CreateFulfillmentRequest`, `FulfillmentResponse`).
 ```
